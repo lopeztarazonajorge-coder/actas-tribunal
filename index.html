@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Actas — Tribunal Administrativo de Santander</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
+<style>
+  :root {
+    --azul:     #1a3a5c;
+    --azul-mid: #2d5a8e;
+    --azul-lt:  #e8f0f8;
+    --oro:      #b8962e;
+    --oro-lt:   #fdf6e3;
+    --verde:    #1D6F42;
+    --rojo:     #c0392b;
+    --gris:     #f4f3f0;
+    --borde:    #d4cfc7;
+    --txt:      #1a1814;
+    --txt2:     #5a5650;
+    --txt3:     #8a8680;
+    --radius:   6px;
+    --shadow:   0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #eeecea;
+    color: var(--txt);
+    min-height: 100vh;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,0,0,.03) 39px, rgba(0,0,0,.03) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,0,0,.03) 39px, rgba(0,0,0,.03) 40px);
+  }
+
+  /* ── HEADER ── */
+  .site-header {
+    background: var(--azul);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,.25);
+  }
+  .site-header .escudo {
+    width: 40px; height: 40px;
+    background: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .site-header h1 {
+    font-family: 'EB Garamond', serif;
+    font-size: 17px; font-weight: 600;
+    color: white; letter-spacing: .2px;
+    line-height: 1.2;
+  }
+  .site-header p {
+    font-size: 11px; color: rgba(255,255,255,.65);
+    margin-top: 2px;
+  }
+  .header-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 10px; color: rgba(255,255,255,.8);
+    letter-spacing: .6px; text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* ── LAYOUT ── */
+  .main-wrapper {
+    max-width: 960px;
+    margin: 28px auto;
+    padding: 0 16px 60px;
+  }
+
+  /* ── STEPPER ── */
+  .stepper {
+    display: flex;
+    align-items: center;
+    margin-bottom: 24px;
+    background: white;
+    border-radius: var(--radius);
+    padding: 14px 24px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--borde);
+  }
+  .step-item {
+    display: flex; align-items: center; gap: 10px;
+    flex: 1;
+  }
+  .step-item:not(:last-child)::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--borde);
+    margin: 0 12px;
+  }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1.5px solid var(--borde);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: var(--txt3);
+    flex-shrink: 0; transition: all .2s;
+  }
+  .step-num.active { border-color: var(--azul); color: var(--azul); background: var(--azul-lt); }
+  .step-num.done   { border-color: var(--verde); background: var(--verde); color: white; }
+  .step-label { font-size: 12px; color: var(--txt3); white-space: nowrap; }
+  .step-label.active { color: var(--azul); font-weight: 500; }
+
+  /* ── CARD ── */
+  .card {
+    background: white;
+    border-radius: var(--radius);
+    border: 1px solid var(--borde);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    background: var(--gris);
+    border-bottom: 1px solid var(--borde);
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-header h2 {
+    font-size: 13px; font-weight: 600; color: var(--azul);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .card-body { padding: 24px; }
+
+  /* ── PANEL VISIBILITY ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    border: 1.5px dashed var(--borde);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--gris);
+    transition: all .2s;
+    margin-bottom: 14px;
+  }
+  .upload-zone:hover { border-color: var(--azul); background: var(--azul-lt); }
+  .upload-zone .icon { font-size: 30px; margin-bottom: 8px; }
+  .upload-zone h3 { font-size: 13px; font-weight: 500; color: var(--txt); }
+  .upload-zone p { font-size: 11px; color: var(--txt3); margin-top: 3px; }
+  .or-div { text-align: center; font-size: 11px; color: var(--txt3); margin: 10px 0; }
+
+  textarea {
+    width: 100%; padding: 10px 12px;
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--borde); border-radius: var(--radius);
+    resize: vertical; min-height: 180px;
+    color: var(--txt); background: white; line-height: 1.6;
+    transition: border-color .15s;
+  }
+  textarea:focus { outline: none; border-color: var(--azul); }
+  .char-count { font-size: 10px; color: var(--txt3); text-align: right; margin-top: 3px; }
+
+  /* ── FORM FIELDS ── */
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .field-grid.full { grid-template-columns: 1fr; }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { font-size: 10px; font-weight: 600; color: var(--txt2); text-transform: uppercase; letter-spacing: .6px; }
+  .fg input, .fg select {
+    padding: 8px 10px; font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--borde); border-radius: var(--radius);
+    color: var(--txt); background: white; transition: border-color .15s;
+  }
+  .fg input:focus, .fg select:focus { outline: none; border-color: var(--azul); }
+  .fg .hint { font-size: 10px; color: var(--txt3); margin-top: 2px; }
+
+  /* ── SECTION DIVIDER ── */
+  .section-divider {
+    font-size: 10px; font-weight: 600; color: var(--txt3);
+    text-transform: uppercase; letter-spacing: .8px;
+    border-bottom: 1px solid var(--borde);
+    padding-bottom: 6px; margin: 20px 0 14px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; border: none; font-family: 'DM Sans', sans-serif; }
+  .btn-primary   { background: var(--azul); color: white; }
+  .btn-primary:hover   { background: #0f2540; }
+  .btn-secondary { background: transparent; color: var(--azul); border: 1px solid var(--azul); }
+  .btn-secondary:hover { background: var(--azul-lt); }
+  .btn-word      { background: var(--verde); color: white; }
+  .btn-word:hover      { background: #155233; }
+  .btn:disabled  { opacity: .5; cursor: not-allowed; }
+  .action-bar { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+
+  /* ── ALERTS ── */
+  .alert { display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius); font-size: 12px; margin-bottom: 14px; }
+  .alert-info    { background: #eff6ff; color: #1e3a5f; border: 1px solid #bfdbfe; }
+  .alert-ok      { background: #f0fdf4; color: #14532d; border: 1px solid #bbf7d0; }
+  .alert-warn    { background: var(--oro-lt); color: #78350f; border: 1px solid #fde68a; }
+
+  /* ── PROGRESS ── */
+  .progress-wrap { text-align: center; padding: 40px 20px; }
+  .progress-wrap .ico { font-size: 36px; margin-bottom: 12px; }
+  .progress-wrap p { font-size: 13px; color: var(--txt2); margin-bottom: 12px; }
+  .progress-bar { height: 4px; background: var(--gris); border-radius: 2px; overflow: hidden; max-width: 300px; margin: 0 auto; }
+  .progress-fill { height: 100%; background: var(--azul); border-radius: 2px; transition: width .4s; width: 0%; }
+
+  /* ── PREVIEW DEL ACTA ── */
+  .acta-prev {
+    border: 1px solid var(--borde);
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-family: 'EB Garamond', serif;
+    font-size: 13px;
+    color: #1a1a1a;
+  }
+  .prev-topbar {
+    background: var(--azul);
+    color: white;
+    padding: 5px 16px;
+    font-size: 10px;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; justify-content: space-between; align-items: center;
+    letter-spacing: .4px;
+  }
+  .prev-body { padding: 24px 28px; line-height: 1.8; }
+  .prev-body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+  .prev-body td { border: 1px solid #ccc; padding: 5px 9px; vertical-align: top; }
+  .prev-body td:first-child { font-weight: 600; width: 36%; background: #f7f6f3; }
+  .prev-body h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .9px;
+    color: var(--azul);
+    border-bottom: 1px solid var(--azul-lt);
+    padding-bottom: 4px; margin: 18px 0 8px;
+  }
+  .prev-body p { margin-bottom: 8px; text-align: justify; }
+  .mark-ac { color: var(--rojo); font-weight: 600; background: #fef2f2; padding: 0 2px; border-radius: 2px; }
+  .firma-row { display: flex; gap: 40px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--borde); }
+  .firma-box { flex: 1; }
+  .firma-line { border-bottom: 1px solid #444; margin-bottom: 6px; padding-top: 36px; }
+  .firma-name { font-size: 12px; font-weight: 600; text-align: center; }
+  .firma-cargo { font-size: 11px; color: #666; text-align: center; font-style: italic; }
+
+  /* ── PLANTILLA VIEWER ── */
+  .tmpl-section { border: 1px solid var(--borde); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
+  .tmpl-hdr { background: var(--gris); padding: 10px 14px; font-size: 12px; font-weight: 500; color: var(--txt2); display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+  .tmpl-hdr:hover { background: var(--azul-lt); }
+  .tmpl-body { display: none; padding: 12px 14px; font-size: 12px; line-height: 1.8; color: var(--txt); border-top: 1px solid var(--borde); }
+  .tmpl-body.open { display: block; }
+  .tmpl-hdr .chev { transition: transform .2s; }
+  .tmpl-hdr.open .chev { transform: rotate(90deg); }
+
+  /* ── SPINNER ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,.3); border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; }
+
+  /* ── TABS ── */
+  .tab-bar { display: flex; border-bottom: 1px solid var(--borde); background: var(--gris); }
+  .tab-btn { padding: 10px 20px; font-size: 12px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; border: none; background: transparent; color: var(--txt3); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+  .tab-btn.active { color: var(--azul); border-bottom-color: var(--azul); background: white; }
+  .tab-btn:hover:not(.active) { color: var(--txt); background: var(--azul-lt); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .main-wrapper { padding: 0 8px 40px; }
+    .card-body { padding: 16px; }
+    .prev-body { padding: 14px 16px; }
+    .site-header h1 { font-size: 14px; }
+    .header-badge { display: none; }
+    .firma-row { flex-wrap: wrap; }
+  }
+
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="escudo">⚖️</div>
+  <div>
+    <h1>Tribunal Administrativo de Santander</h1>
+    <p>Sistema de Generación de Actas de Audiencia</p>
+  </div>
+  <span class="header-badge">SIGCMA-SGC</span>
+</header>
+
+<div class="main-wrapper">
+
+  <!-- STEPPER -->
+  <nav class="stepper" aria-label="Pasos del proceso">
+    <div class="step-item">
+      <div class="step-num active" id="snum1">1</div>
+      <span class="step-label active" id="slbl1">Transcripción</span>
+    </div>
+    <div class="step-item">
+      <div class="step-num" id="snum2">2</div>
+      <span class="step-label" id="slbl2">Datos del proceso</span>
+    </div>
+    <div class="step-item">
+      <div class="step-num" id="snum3">3</div>
+      <span class="step-label" id="slbl3">Proyecto de acta</span>
+    </div>
+  </nav>
+
+  <!-- ═══ PANEL 1: TRANSCRIPCIÓN ═══ -->
+  <div class="panel active" id="panel-1">
+    <div class="card">
+      <div class="card-header">
+        <span>📄</span>
+        <h2>Cargue la transcripción de la audiencia</h2>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-info">
+          <span>ℹ️</span>
+          <span>Cargue el archivo de transcripción generado por Microsoft Teams / Copilot, o pegue el texto directamente. La IA redactará el acta siguiendo la plantilla oficial <strong>SIGCMA-SGC</strong> del Tribunal.</span>
+        </div>
+
+        <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <div class="icon">📁</div>
+          <h3>Arrastre el archivo aquí o haga clic para seleccionar</h3>
+          <p>Formatos aceptados: .txt, .docx, .pdf — Tamaño máximo: 10 MB</p>
+        </div>
+        <input type="file" id="file-input" accept=".txt,.docx,.pdf" onchange="handleFile(event)">
+
+        <div class="or-div">— o ingrese el texto directamente —</div>
+
+        <textarea id="transcripcion"
+          placeholder="Pegue aquí la transcripción de la audiencia grabada por Microsoft Teams...
+
+Ejemplo:
+Siendo las 08:00 a.m. del 14 de abril de 2026, la magistrada ponente procede a instalar la audiencia de pruebas...
+Magistrada: Buenos días, procedemos a verificar la asistencia...
+Apoderado demandante: Con su venia señora magistrada..."></textarea>
+        <div class="char-count" id="char-count">0 caracteres</div>
+
+        <div class="action-bar">
+          <button class="btn btn-primary" style="margin-left:auto" onclick="irPaso2()">
+            Continuar →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 2: DATOS ═══ -->
+  <div class="panel" id="panel-2">
+    <div class="card">
+      <div class="card-header">
+        <span>📋</span>
+        <h2>Datos del proceso</h2>
+      </div>
+      <div class="card-body">
+
+        <div class="section-divider">Identificación del proceso</div>
+        <div class="field-grid">
+          <div class="fg">
+            <label>Radicado</label>
+            <input type="text" id="radicado" placeholder="680012333000-2019-00692-00">
+          </div>
+          <div class="fg">
+            <label>Medio de control</label>
+            <input type="text" id="medio-control" placeholder="Ej: Controversias contractuales">
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="fg">
+            <label>Magistrado/a ponente</label>
+            <input type="text" id="magistrado" placeholder="Nombre completo">
+          </div>
+          <div class="fg">
+            <label>Tipo de audiencia</label>
+            <select id="tipo-audiencia">
+              <option>Audiencia de Pruebas</option>
+              <option>Audiencia Inicial</option>
+              <option>Audiencia de Alegatos de Conclusión</option>
+              <option>Audiencia de Fallo</option>
+              <option>Audiencia de Trámite</option>
+              <option>Audiencia de Conciliación</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-divider">Fecha, hora y lugar</div>
+        <div class="field-grid">
+          <div class="fg">
+            <label>Fecha de la audiencia</label>
+            <input type="date" id="fecha">
+          </div>
+          <div class="fg">
+            <label>Hora de inicio</label>
+            <input type="time" id="hora-inicio">
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="fg">
+            <label>Hora de terminación</label>
+            <input type="time" id="hora-fin">
+            <span class="hint">Si no la conoce aún, déjela en blanco — quedará [A COMPLETAR]</span>
+          </div>
+          <div class="fg">
+            <label>Modalidad</label>
+            <select id="modalidad">
+              <option>Sesión virtual por Microsoft Teams</option>
+              <option>Sesión presencial</option>
+              <option>Sesión mixta (presencial y virtual)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-divider">Partes</div>
+        <div class="field-grid">
+          <div class="fg">
+            <label>Demandante</label>
+            <input type="text" id="demandante" placeholder="Nombre o razón social">
+          </div>
+          <div class="fg">
+            <label>Demandado</label>
+            <input type="text" id="demandado" placeholder="Entidad o persona demandada">
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="fg">
+            <label>Llamado en garantía</label>
+            <input type="text" id="llamado" placeholder="Dejar vacío si no aplica">
+          </div>
+          <div class="fg">
+            <label>Ministerio Público</label>
+            <input type="text" id="min-publico" placeholder="Nombre y cargo — vacío si no asistió">
+          </div>
+        </div>
+
+        <div class="section-divider">Secretaría y enlaces</div>
+        <div class="field-grid">
+          <div class="fg">
+            <label>Secretario/a de la diligencia</label>
+            <input type="text" id="secretario" placeholder="Nombre y cargo">
+          </div>
+          <div class="fg">
+            <label>Tema del proceso</label>
+            <input type="text" id="tema" placeholder="Descripción breve del objeto del litigio">
+          </div>
+        </div>
+        <div class="field-grid full">
+          <div class="fg">
+            <label>Enlace grabación (Sistema de Grabaciones Rama Judicial)</label>
+            <input type="text" id="enlace" placeholder="https://sistemagrabaciones.ramajudicial.gov.co/shareProcess/...">
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-secondary" onclick="irPaso(1)">← Anterior</button>
+          <button class="btn btn-primary" style="margin-left:auto" onclick="generarActa()">
+            ✨ Generar acta con IA
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 3: ACTA ═══ -->
+  <div class="panel" id="panel-3">
+    <div class="card">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('preview')">Vista previa</button>
+        <button class="tab-btn" onclick="switchTab('plantilla')">Plantilla oficial</button>
+      </div>
+
+      <!-- Loading -->
+      <div id="acta-loading" class="card-body progress-wrap" style="display:none">
+        <div class="ico">⚖️</div>
+        <p id="loading-msg">Analizando transcripción...</p>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+
+      <!-- Resultado -->
+      <div id="acta-result" style="display:none">
+        <div class="card-body" style="padding-bottom:12px">
+          <div class="alert alert-ok">
+            <span>✅</span>
+            <span>Proyecto de acta generado con la plantilla oficial <strong>SIGCMA-SGC</strong>. Los campos en <span style="color:var(--rojo);font-weight:600">[rojo]</span> deben completarse antes de la firma. Descargue el Word para edición final.</span>
+          </div>
+          <div class="action-bar" style="margin-top:0; margin-bottom:0">
+            <button class="btn btn-secondary" onclick="irPaso(2)">← Editar datos</button>
+            <button class="btn btn-word" id="btn-word" onclick="exportarWord()">
+              <span id="word-lbl">📄 Descargar Word (.docx)</span>
+            </button>
+            <button class="btn btn-secondary" onclick="regenerarActa()" title="Volver a generar con IA">
+              🔄 Regenerar
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab: Preview -->
+        <div id="tab-preview" class="card-body" style="padding-top:0">
+          <div class="acta-prev" id="acta-output"></div>
+        </div>
+
+        <!-- Tab: Plantilla -->
+        <div id="tab-plantilla" style="display:none" class="card-body" style="padding-top:0">
+          <div class="alert alert-warn">
+            <span>📌</span>
+            <span>Plantilla oficial extraída del acta real del Tribunal Administrativo de Santander (ACTA CC AUDIENCIA PRUEBAS 2019-00692-00, 14 de abril de 2026).</span>
+          </div>
+
+          <div class="tmpl-section">
+            <div class="tmpl-hdr" onclick="toggleTmpl(this)">
+              <span>Encabezado SIGCMA-SGC y tabla de identificación</span>
+              <span class="chev">▶</span>
+            </div>
+            <div class="tmpl-body">
+              <strong>SIGCMA-SGC</strong><br><br>
+              Tabla superior con: Medio de control · Demandante · Demandado · Radicado<br><br>
+              <strong>Tribunal Administrativo de Santander</strong><br>
+              <em>Magistrada: [Nombre]</em><br>
+              <em>Acta [tipo de audiencia]</em><br><br>
+              Segunda tabla detallada: Medio de control · Demandante (con correo) · Demandado (con correo) · Llamado en garantía · Ministerio Público · Radicado y enlace SAMAI · Tema
+            </div>
+          </div>
+
+          <div class="tmpl-section">
+            <div class="tmpl-hdr" onclick="toggleTmpl(this)">
+              <span>Registro de asistencia</span>
+              <span class="chev">▶</span>
+            </div>
+            <div class="tmpl-body">
+              Tabla con: Directora de la audiencia · Apoderado parte demandante (CC y T.P.) · Apoderado parte demandada (CC y T.P.) · Llamado en garantía / Ministerio Público · Secretario/a de la diligencia · Enlace de visualización de la audiencia
+            </div>
+          </div>
+
+          <div class="tmpl-section">
+            <div class="tmpl-hdr" onclick="toggleTmpl(this)">
+              <span>Secciones del cuerpo del acta</span>
+              <span class="chev">▶</span>
+            </div>
+            <div class="tmpl-body">
+              <strong>1. (Párrafo de apertura)</strong> — "En Bucaramanga el [fecha], a las [hora], la suscrita magistrada ponente celebra [tipo] del artículo 181 del CPACA..."<br><br>
+              <strong>2. Fecha y lugar de la audiencia</strong> — Ciudad, departamento, modalidad, hora de inicio<br><br>
+              <strong>3. Desarrollo de la audiencia</strong> — Resumen formal de las intervenciones y lo ocurrido<br><br>
+              <strong>4. [Título de la decisión]</strong> — Las decisiones o autos proferidos (ej: "Suspensión de la audiencia de pruebas")<br><br>
+              <strong>5. Constancia de transcripción y elaboración del acta con apoyo de inteligencia artificial</strong> — "Esta audiencia fue grabada mediante [plataforma]. La transcripción y elaboración de la presente acta se realizaron con Copilot, herramienta de inteligencia artificial puesta a disposición por el Consejo Superior de la Judicatura."
+            </div>
+          </div>
+
+          <div class="tmpl-section">
+            <div class="tmpl-hdr" onclick="toggleTmpl(this)">
+              <span>Párrafo de cierre y firmas</span>
+              <span class="chev">▶</span>
+            </div>
+            <div class="tmpl-body">
+              "Habiéndose cumplido con las formalidades de cada acto procesal y no siendo otro el objeto de la presente diligencia, siendo las [hora] del [fecha], se da por terminada. Se aclara que junto con el acta se cargará al expediente electrónico de SAMAI su grabación de audio y video; y que, por los requerimientos de la virtualidad, solo se suscribirá por la señora Magistrada, omitiéndose la firma de las partes interesadas y demás participantes de la diligencia. Su asistencia se verifica en audio y video."<br><br>
+              <em>Firman electrónicamente.</em><br><br>
+              Tres columnas de firma (Magistrada · Secretario/a · [espacio adicional])
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main-wrapper -->
+
+<script>
+// ════════════════════════════════════════
+//  CONFIGURACIÓN — Cambie solo esta parte
+// ════════════════════════════════════════
+const CONFIG = {
+  // La API key se toma automáticamente del entorno de Claude.
+  // Si despliega en GitHub Pages SIN pasar por Claude, agregue su clave aquí:
+  // apiKey: 'sk-ant-...',  // ← solo si lo usa fuera de Claude
+  model: 'claude-sonnet-4-20250514',
+  maxTokens: 1000,
+};
+
+const SYSTEM_PROMPT = `Eres el asistente jurídico del Tribunal Administrativo de Santander. Redactas proyectos de actas de audiencia siguiendo la plantilla oficial SIGCMA-SGC del Tribunal.
+
+REGLAS ESTRICTAS:
+- Lenguaje jurídico formal colombiano, tercera persona impersonal
+- Redacta SOLO el contenido de: desarrollo, título de la decisión y texto de la decisión
+- NO incluyas encabezados institucionales ni tablas — el sistema las genera aparte
+- Usa [A COMPLETAR] para cualquier dato que no aparezca en la transcripción
+- Devuelve el texto con estas etiquetas XML exactas:
+  [DESARROLLO]texto[/DESARROLLO]
+  [TITULO_DECISION]título de la sección (ej: "Suspensión de la audiencia de pruebas")[/TITULO_DECISION]
+  [DECISION]texto completo de la decisión o auto[/DECISION]
+  [HORA_FIN]hora si aparece en la transcripción, sino vacío[/HORA_FIN]
+- Sin markdown, sin asteriscos, solo texto plano`;
+
+// ════════════════════════════════════════
+//  ESTADO GLOBAL
+// ════════════════════════════════════════
+let actaTexto = null;
+let datosActa = null;
+
+// ════════════════════════════════════════
+//  NAVEGACIÓN
+// ════════════════════════════════════════
+function irPaso(n) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + n).classList.add('active');
+  // Stepper
+  [1,2,3].forEach(i => {
+    const num = document.getElementById('snum' + i);
+    const lbl = document.getElementById('slbl' + i);
+    num.className = 'step-num' + (i < n ? ' done' : i === n ? ' active' : '');
+    num.textContent = i < n ? '✓' : i;
+    lbl.className = 'step-label' + (i === n ? ' active' : '');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function irPaso2() {
+  if (!document.getElementById('transcripcion').value.trim()) {
+    alert('Por favor ingrese o cargue la transcripción de la audiencia.');
+    return;
+  }
+  if (!document.getElementById('fecha').value)
+    document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+  if (!document.getElementById('hora-inicio').value)
+    document.getElementById('hora-inicio').value = '08:00';
+  irPaso(2);
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-preview').style.display = t === 'preview' ? 'block' : 'none';
+  document.getElementById('tab-plantilla').style.display = t === 'plantilla' ? 'block' : 'none';
+  document.querySelectorAll('.tab-btn')[t === 'preview' ? 0 : 1].classList.add('active');
+}
+
+// ════════════════════════════════════════
+//  CARGA DE ARCHIVOS
+// ════════════════════════════════════════
+document.getElementById('transcripcion').addEventListener('input', function() {
+  document.getElementById('char-count').textContent = this.value.length.toLocaleString('es-CO') + ' caracteres';
+});
+
+function handleFile(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    document.getElementById('transcripcion').value = e.target.result;
+    document.getElementById('char-count').textContent = e.target.result.length.toLocaleString('es-CO') + ' caracteres';
+  };
+  r.readAsText(file, 'UTF-8');
+}
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.style.borderColor = 'var(--azul)'; });
+dz.addEventListener('dragleave', () => dz.style.borderColor = '');
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.style.borderColor = '';
+  handleFile({ target: { files: e.dataTransfer.files } });
+});
+
+// ════════════════════════════════════════
+//  UTILIDADES
+// ════════════════════════════════════════
+function fmtFecha(str) {
+  if (!str) return '[A COMPLETAR]';
+  const [y,m,d] = str.split('-');
+  const M = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return `${parseInt(d)} de ${M[parseInt(m)-1]} de ${y}`;
+}
+
+function extractTag(text, tag) {
+  const m = text.match(new RegExp(`\\[${tag}\\]([\\s\\S]*?)\\[\\/${tag}\\]`));
+  return m ? m[1].trim() : '';
+}
+
+function markAC(text) {
+  return text.replace(/\[A COMPLETAR\]/g, '<span class="mark-ac">[A COMPLETAR]</span>');
+}
+
+function recopilarDatos() {
+  return {
+    radicado:     document.getElementById('radicado').value.trim()       || '[A COMPLETAR]',
+    medioControl: document.getElementById('medio-control').value.trim()  || '[A COMPLETAR]',
+    magistrado:   document.getElementById('magistrado').value.trim()     || '[A COMPLETAR]',
+    tipo:         document.getElementById('tipo-audiencia').value,
+    fecha:        document.getElementById('fecha').value                 || '',
+    fechaLarga:   fmtFecha(document.getElementById('fecha').value),
+    horaInicio:   document.getElementById('hora-inicio').value           || '08:00',
+    horaFin:      document.getElementById('hora-fin').value              || '',
+    modalidad:    document.getElementById('modalidad').value,
+    demandante:   document.getElementById('demandante').value.trim()     || '[A COMPLETAR]',
+    demandado:    document.getElementById('demandado').value.trim()      || '[A COMPLETAR]',
+    llamado:      document.getElementById('llamado').value.trim()        || '',
+    minPublico:   document.getElementById('min-publico').value.trim()    || '',
+    secretario:   document.getElementById('secretario').value.trim()     || '[A COMPLETAR]',
+    tema:         document.getElementById('tema').value.trim()           || '[A COMPLETAR]',
+    enlace:       document.getElementById('enlace').value.trim()         || '[A COMPLETAR]',
+  };
+}
+
+// ════════════════════════════════════════
+//  GENERACIÓN CON IA
+// ════════════════════════════════════════
+async function generarActa() {
+  const transcripcion = document.getElementById('transcripcion').value.trim();
+  if (!transcripcion) { alert('No hay transcripción cargada.'); return; }
+
+  datosActa = recopilarDatos();
+  irPaso(3);
+  document.getElementById('acta-loading').style.display = 'block';
+  document.getElementById('acta-result').style.display = 'none';
+
+  const msgs = [
+    'Analizando la transcripción...',
+    'Identificando intervinientes y decisiones...',
+    'Redactando el desarrollo de la audiencia...',
+    'Aplicando plantilla oficial SIGCMA-SGC...',
+    'Finalizando el proyecto de acta...'
+  ];
+  let p = 0;
+  const iv = setInterval(() => {
+    p = Math.min(p + 6, 88);
+    document.getElementById('progress-fill').style.width = p + '%';
+    document.getElementById('loading-msg').textContent = msgs[Math.min(Math.floor(p/20), 4)];
+  }, 500);
+
+  const prompt = `Datos del proceso:
+- Radicado: ${datosActa.radicado}
+- Tipo: ${datosActa.tipo}
+- Fecha: ${datosActa.fechaLarga} — Hora inicio: ${datosActa.horaInicio} a.m.
+- Magistrado/a: ${datosActa.magistrado}
+- Demandante: ${datosActa.demandante}
+- Demandado: ${datosActa.demandado}
+- Tema: ${datosActa.tema}
+
+TRANSCRIPCIÓN:
+${transcripcion.substring(0, 4500)}
+
+Genera el contenido usando las etiquetas XML indicadas.`;
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (CONFIG.apiKey) headers['x-api-key'] = CONFIG.apiKey;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: CONFIG.model,
+        max_tokens: CONFIG.maxTokens,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    clearInterval(iv);
+    document.getElementById('progress-fill').style.width = '100%';
+    actaTexto = data.content?.[0]?.text || '';
+    if (!actaTexto.includes('[DESARROLLO]')) {
+      actaTexto = `[DESARROLLO]${actaTexto}[/DESARROLLO][TITULO_DECISION]Decisiones adoptadas[/TITULO_DECISION][DECISION][A COMPLETAR][/DECISION][HORA_FIN][/HORA_FIN]`;
+    }
+    setTimeout(() => mostrarResultado(), 300);
+  } catch (err) {
+    clearInterval(iv);
+    actaTexto = `[DESARROLLO]Error al conectar con el servicio de IA: ${err.message}[/DESARROLLO][TITULO_DECISION]Decisiones adoptadas[/TITULO_DECISION][DECISION][A COMPLETAR][/DECISION][HORA_FIN][/HORA_FIN]`;
+    mostrarResultado();
+  }
+}
+
+function regenerarActa() {
+  if (!confirm('¿Desea regenerar el acta con la misma transcripción y datos?')) return;
+  document.getElementById('acta-loading').style.display = 'block';
+  document.getElementById('acta-result').style.display = 'none';
+  generarActa();
+}
+
+function mostrarResultado() {
+  document.getElementById('acta-loading').style.display = 'none';
+  document.getElementById('acta-result').style.display = 'block';
+  renderPreview();
+}
+
+// ════════════════════════════════════════
+//  RENDER PREVIEW
+// ════════════════════════════════════════
+function renderPreview() {
+  const d = datosActa;
+  const desarrollo    = extractTag(actaTexto, 'DESARROLLO');
+  const tituloDecision = extractTag(actaTexto, 'TITULO_DECISION') || 'Decisiones adoptadas';
+  const decision      = extractTag(actaTexto, 'DECISION');
+  const horaFinIA     = extractTag(actaTexto, 'HORA_FIN');
+  const horaFin       = d.horaFin || horaFinIA || '[A COMPLETAR]';
+  const plataforma    = d.modalidad.includes('Teams') ? 'Microsoft Teams' : d.modalidad;
+
+  const filaTabla = (label, val) => `<tr><td>${label}</td><td>${markAC(val)}</td></tr>`;
+  const parrafos  = text => text.split('\n').filter(l => l.trim()).map(l => `<p>${markAC(l)}</p>`).join('');
+
+  let html = `
+  <div class="prev-topbar">
+    <span><strong>SIGCMA-SGC</strong> · Tribunal Administrativo de Santander</span>
+    <span>Vista previa del proyecto</span>
+  </div>
+  <div class="prev-body">
+    <table>
+      ${filaTabla('Medio de control:', d.medioControl)}
+      ${filaTabla('Demandante:', d.demandante)}
+      ${filaTabla('Demandado:', d.demandado)}
+      ${filaTabla('Radicado:', d.radicado)}
+    </table>
+
+    <p style="margin-top:16px"><strong>Tribunal Administrativo de Santander</strong></p>
+    <p><strong>Magistrada: ${markAC(d.magistrado)}</strong></p>
+    <p><strong>Acta ${d.tipo}</strong></p>
+
+    <table style="margin-top:10px">
+      ${filaTabla('Medio de control', d.medioControl)}
+      ${filaTabla('Demandante', d.demandante)}
+      ${filaTabla('Demandado', d.demandado)}
+      ${d.llamado   ? filaTabla('Llamado en garantía', d.llamado) : ''}
+      ${d.minPublico? filaTabla('Ministerio Público', d.minPublico) : ''}
+      ${filaTabla('Radicado y enlace del expediente', d.radicado)}
+      ${filaTabla('Tema', d.tema)}
+    </table>
+
+    <p style="margin-top:16px">En Bucaramanga el ${d.fechaLarga}, a las ${d.horaInicio} a.m., la suscrita magistrada ponente celebra ${d.tipo.toLowerCase()} del artículo 181 del CPACA. Se procede a verificar la asistencia de los intervinientes:</p>
+
+    <h3>Registro de asistencia</h3>
+    <table>
+      ${filaTabla('Directora de la audiencia:', d.magistrado + ' — Magistrada')}
+      ${filaTabla('Apoderado parte demandante:', '[A COMPLETAR], CC [A COMPLETAR], T.P. [A COMPLETAR] del C.S.J.')}
+      ${filaTabla('Apoderado parte demandada:', '[A COMPLETAR], CC [A COMPLETAR], T.P. [A COMPLETAR] del C.S.J.')}
+      ${d.llamado   ? filaTabla('Apoderado llamado en garantía:', '[A COMPLETAR], CC [A COMPLETAR], T.P. [A COMPLETAR] del C.S.J.') : ''}
+      ${d.minPublico? filaTabla('Ministerio Público:', d.minPublico) : ''}
+      ${filaTabla('Secretario/a de la diligencia:', d.secretario)}
+      ${filaTabla('Enlace de visualización:', '<a href="' + d.enlace + '" target="_blank" style="color:var(--azul)">' + d.enlace + '</a>')}
+    </table>
+
+    <h3>2. Fecha y lugar de la audiencia</h3>
+    <p>Bucaramanga, Santander. ${d.modalidad}. La audiencia inició el ${d.fechaLarga} a las ${d.horaInicio} a.m.</p>
+
+    <h3>3. Desarrollo de la audiencia</h3>
+    ${parrafos(desarrollo)}
+
+    <h3>4. ${tituloDecision}:</h3>
+    ${parrafos(decision)}
+
+    <p style="margin-top:16px">${markAC(`Habiéndose cumplido con las formalidades de cada acto procesal y no siendo otro el objeto de la presente diligencia, siendo las ${horaFin} del ${d.fechaLarga}, se da por terminada. Se aclara que junto con el acta se cargará al expediente electrónico de SAMAI su grabación de audio y video; y que, por los requerimientos de la virtualidad, solo se suscribirá por la señora Magistrada, omitiéndose la firma de las partes interesadas y demás participantes de la diligencia. Su asistencia se verifica en audio y video.`)}</p>
+
+    <h3>5. Constancia de transcripción y elaboración del acta con apoyo de inteligencia artificial</h3>
+    <p>Esta audiencia fue grabada mediante ${plataforma}. La transcripción y la elaboración de la presente acta se realizaron con Copilot, herramienta de inteligencia artificial puesta a disposición por el Consejo Superior de la Judicatura.</p>
+    <p><em>Firman electrónicamente.</em></p>
+
+    <div class="firma-row">
+      <div class="firma-box">
+        <div class="firma-line"></div>
+        <div class="firma-name">${markAC(d.magistrado)}</div>
+        <div class="firma-cargo">Magistrada</div>
+      </div>
+      <div class="firma-box">
+        <div class="firma-line"></div>
+        <div class="firma-name">${markAC(d.secretario)}</div>
+        <div class="firma-cargo">Secretario/a de Sala</div>
+      </div>
+      <div class="firma-box">
+        <div class="firma-line"></div>
+        <div class="firma-name"></div>
+        <div class="firma-cargo"></div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('acta-output').innerHTML = html;
+}
+
+// ════════════════════════════════════════
+//  EXPORTAR WORD
+// ════════════════════════════════════════
+async function exportarWord() {
+  if (!actaTexto || !datosActa) return;
+  const btn = document.getElementById('btn-word');
+  const lbl = document.getElementById('word-lbl');
+  btn.disabled = true;
+  lbl.innerHTML = '<span class="spinner"></span> Generando Word...';
+
+  try {
+    const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+            AlignmentType, BorderStyle, WidthType, ShadingType,
+            Header, Footer, PageNumber } = docx;
+
+    const d = datosActa;
+    const desarrollo    = extractTag(actaTexto, 'DESARROLLO');
+    const tituloDecision = extractTag(actaTexto, 'TITULO_DECISION') || 'Decisiones adoptadas';
+    const decision      = extractTag(actaTexto, 'DECISION');
+    const horaFinIA     = extractTag(actaTexto, 'HORA_FIN');
+    const horaFin       = d.horaFin || horaFinIA || '[A COMPLETAR]';
+    const plataforma    = d.modalidad.includes('Teams') ? 'Microsoft Teams' : d.modalidad;
+
+    const borde = { style: BorderStyle.SINGLE, size: 4, color: 'AAAAAA' };
+    const bordes = { top: borde, bottom: borde, left: borde, right: borde };
+    const W1 = 3100, W2 = 5860, WT = W1 + W2;
+
+    function runs(text, opts={}) {
+      return text.split(/(\[A COMPLETAR\])/g).map(p =>
+        new TextRun(p === '[A COMPLETAR]'
+          ? { text: p, color: 'C0392B', bold: true, font: 'Arial', size: opts.size||22, italics: opts.italics||false }
+          : { text: p, font: 'Arial', size: opts.size||22, bold: opts.bold||false, italics: opts.italics||false, color: opts.color||'000000' }
+        )
+      );
+    }
+
+    function para(text, opts={}) {
+      return new Paragraph({
+        alignment: opts.center ? AlignmentType.CENTER : AlignmentType.JUSTIFIED,
+        spacing: { after: opts.after||120, line: 360 },
+        children: runs(text, opts)
+      });
+    }
+
+    function titulo(num, texto) {
+      return new Paragraph({
+        spacing: { before: 260, after: 100 },
+        border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: '1a3a5c', space: 1 } },
+        children: [new TextRun({ text: `${num}. ${texto}`, bold: true, size: 22, font: 'Arial', color: '1a3a5c' })]
+      });
+    }
+
+    function fila(label, valor) {
+      return new TableRow({ children: [
+        new TableCell({
+          borders: bordes,
+          width: { size: W1, type: WidthType.DXA },
+          shading: { fill: 'F2F5F8', type: ShadingType.CLEAR },
+          margins: { top: 60, bottom: 60, left: 100, right: 100 },
+          children: [new Paragraph({ children: [new TextRun({ text: label, bold: true, font: 'Arial', size: 20 })] })]
+        }),
+        new TableCell({
+          borders: bordes,
+          width: { size: W2, type: WidthType.DXA },
+          margins: { top: 60, bottom: 60, left: 100, right: 100 },
+          children: [new Paragraph({ children: runs(valor, { size: 20 }) })]
+        })
+      ]});
+    }
+
+    function tabla(filas) {
+      return new Table({ width: { size: WT, type: WidthType.DXA }, columnWidths: [W1, W2], rows: filas });
+    }
+
+    const children = [];
+
+    // Encabezado SIGCMA
+    children.push(new Paragraph({
+      spacing: { after: 60 },
+      children: [new TextRun({ text: 'SIGCMA-SGC', bold: true, size: 18, font: 'Arial', color: '1a3a5c' })]
+    }));
+
+    // Tabla resumen superior
+    children.push(tabla([
+      fila('Medio de control:', d.medioControl),
+      fila('Demandante:', d.demandante),
+      fila('Demandado:', d.demandado),
+      fila('Radicado:', d.radicado),
+    ]));
+    children.push(new Paragraph({ spacing: { after: 140 }, children: [] }));
+
+    // Título institucional
+    children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 },
+      children: [new TextRun({ text: 'Tribunal Administrativo de Santander', bold: true, size: 26, font: 'Arial', color: '1a3a5c' })] }));
+    children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 },
+      children: runs(`Magistrada: ${d.magistrado}`, { size: 23, bold: true }) }));
+    children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 180 },
+      children: [new TextRun({ text: `Acta ${d.tipo}`, bold: true, size: 25, font: 'Arial' })] }));
+
+    // Tabla detallada
+    const filasDetalle = [
+      fila('Medio de control', d.medioControl),
+      fila('Demandante', d.demandante),
+      fila('Demandado', d.demandado),
+    ];
+    if (d.llamado)    filasDetalle.push(fila('Llamado en garantía', d.llamado));
+    if (d.minPublico) filasDetalle.push(fila('Ministerio Público', d.minPublico));
+    filasDetalle.push(fila('Radicado y enlace del expediente', d.radicado));
+    filasDetalle.push(fila('Tema', d.tema));
+    children.push(tabla(filasDetalle));
+    children.push(new Paragraph({ spacing: { after: 160 }, children: [] }));
+
+    // Párrafo apertura
+    children.push(para(`En Bucaramanga el ${d.fechaLarga}, a las ${d.horaInicio} a.m., la suscrita magistrada ponente celebra ${d.tipo.toLowerCase()} del artículo 181 del CPACA. Se procede a verificar la asistencia de los intervinientes:`));
+
+    // Registro de asistencia
+    children.push(new Paragraph({ spacing: { before: 160, after: 80 },
+      children: [new TextRun({ text: 'Registro de asistencia', bold: true, size: 22, font: 'Arial' })] }));
+    const filasAsis = [
+      fila('Directora de la audiencia:', `${d.magistrado} — Magistrada`),
+      fila('Apoderado parte demandante:', '[A COMPLETAR], CC [A COMPLETAR], T.P. [A COMPLETAR] del C.S.J.'),
+      fila('Apoderado parte demandada:', '[A COMPLETAR], CC [A COMPLETAR], T.P. [A COMPLETAR] del C.S.J.'),
+    ];
+    if (d.llamado)    filasAsis.push(fila('Apoderado llamado en garantía:', '[A COMPLETAR], CC [A COMPLETAR], T.P. [A COMPLETAR] del C.S.J.'));
+    if (d.minPublico) filasAsis.push(fila('Ministerio Público:', d.minPublico));
+    filasAsis.push(fila('Secretario/a de la diligencia:', d.secretario));
+    filasAsis.push(fila('Enlace de visualización:', d.enlace));
+    children.push(tabla(filasAsis));
+
+    // Sección 2
+    children.push(titulo('2', 'Fecha y lugar de la audiencia'));
+    children.push(para(`Bucaramanga, Santander. ${d.modalidad}. La audiencia inició el ${d.fechaLarga} a las ${d.horaInicio} a.m.`));
+
+    // Sección 3 — Desarrollo
+    children.push(titulo('3', 'Desarrollo de la audiencia'));
+    desarrollo.split('\n').filter(l => l.trim()).forEach(l => children.push(para(l)));
+
+    // Sección 4 — Decisión
+    children.push(titulo('4', tituloDecision + ':'));
+    decision.split('\n').filter(l => l.trim()).forEach(l => children.push(para(l)));
+
+    // Párrafo de cierre
+    children.push(new Paragraph({ spacing: { before: 160, after: 120 }, alignment: AlignmentType.JUSTIFIED,
+      children: runs(`Habiéndose cumplido con las formalidades de cada acto procesal y no siendo otro el objeto de la presente diligencia, siendo las ${horaFin} del ${d.fechaLarga}, se da por terminada. Se aclara que junto con el acta se cargará al expediente electrónico de SAMAI su grabación de audio y video; y que, por los requerimientos de la virtualidad, solo se suscribirá por la señora Magistrada, omitiéndose la firma de las partes interesadas y demás participantes de la diligencia. Su asistencia se verifica en audio y video.`)
+    }));
+
+    // Sección 5 — IA
+    children.push(titulo('5', 'Constancia de transcripción y elaboración del acta con apoyo de inteligencia artificial'));
+    children.push(para(`Esta audiencia fue grabada mediante ${plataforma}. La transcripción y la elaboración de la presente acta se realizaron con Copilot, herramienta de inteligencia artificial puesta a disposición por el Consejo Superior de la Judicatura.`));
+    children.push(new Paragraph({ spacing: { after: 80 },
+      children: [new TextRun({ text: 'Firman electrónicamente.', italics: true, font: 'Arial', size: 22 })] }));
+
+    // Firmas — tabla invisible de 3 columnas
+    const CF = 3120;
+    const noBorde = { style: BorderStyle.NONE };
+    const noBordes = { top: noBorde, bottom: noBorde, left: noBorde, right: noBorde };
+    const lineaBorde = { top: noBorde, bottom: { style: BorderStyle.SINGLE, size: 8, color: '333333' }, left: noBorde, right: noBorde };
+
+    children.push(new Paragraph({ spacing: { before: 600 }, children: [] }));
+    children.push(new Table({
+      width: { size: CF*3, type: WidthType.DXA }, columnWidths: [CF, CF, CF],
+      borders: { top: noBorde, bottom: noBorde, left: noBorde, right: noBorde, insideH: noBorde, insideV: noBorde },
+      rows: [
+        new TableRow({ children: [
+          new TableCell({ width: { size: CF, type: WidthType.DXA }, borders: lineaBorde, children: [new Paragraph({ children: [] })] }),
+          new TableCell({ width: { size: CF, type: WidthType.DXA }, borders: lineaBorde, children: [new Paragraph({ children: [] })] }),
+          new TableCell({ width: { size: CF, type: WidthType.DXA }, borders: noBordes,   children: [new Paragraph({ children: [] })] }),
+        ]}),
+        new TableRow({ children: [
+          new TableCell({ width: { size: CF, type: WidthType.DXA }, borders: noBordes, margins: { top: 60 },
+            children: [
+              new Paragraph({ alignment: AlignmentType.CENTER, children: runs(d.magistrado, { size: 20, bold: true }) }),
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Magistrada', size: 19, font: 'Arial', color: '555555', italics: true })] })
+            ]
+          }),
+          new TableCell({ width: { size: CF, type: WidthType.DXA }, borders: noBordes, margins: { top: 60 },
+            children: [
+              new Paragraph({ alignment: AlignmentType.CENTER, children: runs(d.secretario, { size: 20, bold: true }) }),
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Secretario/a de Sala', size: 19, font: 'Arial', color: '555555', italics: true })] })
+            ]
+          }),
+          new TableCell({ width: { size: CF, type: WidthType.DXA }, borders: noBordes, children: [new Paragraph({ children: [] })] }),
+        ]}),
+      ]
+    }));
+
+    // Construir documento
+    const doc = new Document({
+      styles: { default: { document: { run: { font: 'Arial', size: 22 } } } },
+      sections: [{
+        properties: {
+          page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, right: 1134, bottom: 1134, left: 1701 } }
+        },
+        headers: { default: new Header({ children: [new Paragraph({
+          border: { bottom: { style: BorderStyle.SINGLE, size: 3, color: '1a3a5c', space: 1 } },
+          spacing: { after: 60 },
+          children: [
+            new TextRun({ text: 'Tribunal Administrativo de Santander  ·  SIGCMA-SGC  ·  ', size: 17, font: 'Arial', color: '1a3a5c' }),
+            new TextRun({ text: 'Radicado: ' + d.radicado, size: 17, font: 'Arial', color: '777777' })
+          ]
+        })] }) },
+        footers: { default: new Footer({ children: [new Paragraph({
+          border: { top: { style: BorderStyle.SINGLE, size: 2, color: 'CCCCCC', space: 1 } },
+          spacing: { before: 60 },
+          children: [
+            new TextRun({ text: `${d.tipo}  —  ${d.fechaLarga}     Pág. `, size: 17, font: 'Arial', color: '999999' }),
+            new PageNumber({}),
+          ]
+        })] }) },
+        children
+      }]
+    });
+
+    const buffer = await Packer.toBuffer(doc);
+    const blob   = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const url    = URL.createObjectURL(blob);
+    const a      = document.createElement('a');
+    const safe   = d.radicado.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 25);
+    a.href       = url;
+    a.download   = `Acta_${d.tipo.replace(/\s+/g,'_')}_${safe}_${d.fecha || 'sin-fecha'}.docx`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    lbl.innerHTML = '✅ Descargado';
+    btn.disabled = false;
+    setTimeout(() => { lbl.innerHTML = '📄 Descargar Word (.docx)'; }, 4000);
+
+  } catch (err) {
+    btn.disabled = false;
+    lbl.innerHTML = '📄 Descargar Word (.docx)';
+    alert('Error al generar el Word: ' + err.message);
+    console.error(err);
+  }
+}
+
+// ════════════════════════════════════════
+//  PLANTILLA VIEWER
+// ════════════════════════════════════════
+function toggleTmpl(hdr) {
+  const body = hdr.nextElementSibling;
+  body.classList.toggle('open');
+  hdr.classList.toggle('open');
+}
+</script>
+</body>
+</html>
